@@ -13,6 +13,16 @@ testApi.post('/expire_redeem_code', async c => {
     .bind(code).run();
   return c.json({ updated: meta.changes });
 });
+testApi.get('/raw_mail_chunks', async c => {
+  const mailId = c.req.query('mail_id');
+  const chunkKey = c.req.query('chunk_key') ?? (mailId ? await c.env.DB.prepare(
+    'SELECT raw_chunk_key FROM raw_mails WHERE id = ?'
+  ).bind(mailId).first<string | null>('raw_chunk_key') : null);
+  const count = chunkKey ? await c.env.DB.prepare(
+    'SELECT COUNT(*) AS count FROM raw_mail_chunks WHERE chunk_key = ?'
+  ).bind(chunkKey).first<number>('count') : 0;
+  return c.json({ chunk_key: chunkKey, count });
+});
 testApi.get('/telegram_binding', async c => {
   const userId = c.req.query('userId');
   if (userId) return c.json(await c.env.KV.get(`${CONSTANTS.TG_KV_PREFIX}:${userId}`, 'json'));
@@ -32,6 +42,7 @@ app.route('/__test', testApi);
 app.all('*', async c => {
   const passwordMode = c.req.header('x-test-address-password-mode');
   const expiryMode = c.req.header('x-test-address-expiry-mode');
+  const customMailProcessing = c.req.header('x-test-custom-mail-processing');
   const env = {
     ...c.env,
     ...(passwordMode ? {
@@ -41,6 +52,7 @@ app.all('*', async c => {
     ...(expiryMode !== undefined ? {
       ENABLE_ADDRESS_EXPIRY: expiryMode === 'enabled',
     } : {}),
+    ...(customMailProcessing !== undefined ? { ENABLE_CUSTOM_MAIL_PROCESSING: customMailProcessing } : {}),
   };
   const batchFailure = c.req.header('x-test-fail-db-batch');
   const kvFailure = c.req.header('x-test-fail-kv');
@@ -83,10 +95,14 @@ app.all('*', async c => {
     ...env, DB, KV, ...mailProcessingTestEnv(c.req.raw, env),
     ...(sitePasswords !== undefined ? { PASSWORDS: JSON.parse(sitePasswords) } : {}),
   };
-  if (!c.req.header('x-test-await-background')) return worker.fetch(c.req.raw, bindings, c.executionCtx);
+  // Local workerd is HTTP; simulate the HTTPS URL Cloudflare supplies after TLS termination.
+  const request = c.req.header('x-test-https') === 'true'
+    ? new Request(c.req.url.replace(/^http:/, 'https:'), c.req.raw)
+    : c.req.raw;
+  if (!c.req.header('x-test-await-background')) return worker.fetch(request, bindings, c.executionCtx);
 
   const tasks: Promise<unknown>[] = [];
-  const response = await worker.fetch(c.req.raw, bindings, {
+  const response = await worker.fetch(request, bindings, {
     waitUntil(task) {
       tasks.push(task);
       c.executionCtx.waitUntil(task);
