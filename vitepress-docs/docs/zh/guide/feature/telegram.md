@@ -28,6 +28,14 @@ cd worker
 pnpm wrangler secret put TELEGRAM_BOT_TOKEN
 ```
 
+### Webhook 请求校验 {#webhook-authentication}
+
+将独立的 `TELEGRAM_WEBHOOK_SECRET` 保存为 Worker Secret。密钥长度为 1–256 个字符，只允许英文字母、数字、下划线和连字符，可以用 32 字节随机值的十六进制表示。新 Bot 先配置密钥，再点击 **初始化**。
+
+未设置此 Secret 或值为空字符串时，已有 Bot 按原流程运行。要启用校验，请设置 Worker Secret，再点击 **初始化**。也可以先通过 Telegram 的 `setWebhook` 用同一个 `secret_token` 重新注册现有 URL，再设置 Worker Secret。请保留待推送消息，不设置 `drop_pending_updates`。切换期间，密钥缺失或不匹配的推送可能收到 HTTP 401。Telegram 会重试失败的推送，未送达的更新最多保留 24 小时。
+
+[Telegram Bot API](https://core.telegram.org/bots/api#setwebhook)
+
 ## Bot
 
 - 可设置白名单用户
@@ -41,7 +49,7 @@ pnpm wrangler secret put TELEGRAM_BOT_TOKEN
 > [!NOTE]
 > 此功能从 v1.2.0 版本开始支持
 
-Telegram Bot 支持中英文切换，用户可以通过 `/lang` 命令设置语言偏好。
+用户可通过 `/lang <语言代码>` 设置语言偏好。 `zh`、`zh-Hant`、`en`、`es`、`pt-BR`、`ja`、`de`、`ar`、`fr`、`ru`、`it`.
 
 ### 启用语言切换
 
@@ -85,7 +93,7 @@ Telegram Bot 支持 **每用户独立推送**，用户绑定地址后，该地�
 > [!NOTE]
 > 此功能从 v1.5.0 版本开始支持
 
-配置 `ENABLE_TG_PUSH_ATTACHMENT = true` 后，邮件附件会随推送一起发送到 Telegram。
+设置 `ENABLE_TG_PUSH_ATTACHMENT = true` 后，附件会通过 Telegram 媒体组发送。媒体组至少需要两个文件；单个附件或最后只剩一个的批次目前不会发出。
 
 - 单个附件大小限制 50MB（Telegram Bot API 限制），超过的附件会被跳过
 - 多附件通过 `sendMediaGroup` 批量发送，每批最多 6 个

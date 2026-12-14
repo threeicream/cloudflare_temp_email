@@ -28,6 +28,14 @@ cd worker
 pnpm wrangler secret put TELEGRAM_BOT_TOKEN
 ```
 
+### Webhook-Authentifizierung {#webhook-authentication}
+
+Speichere ein eigenes `TELEGRAM_WEBHOOK_SECRET` als Worker-Secret. Erlaubt sind 1–256 ASCII-Buchstaben, Ziffern, Unterstriche oder Bindestriche. Ein hexadezimal codierter Zufallswert aus 32 Byte ist geeignet. Lege das Secret für einen neuen Bot vor dem Klick auf **Initialisieren** fest.
+
+Bestehende Bots laufen bei nicht gesetztem oder leerem Secret wie gewohnt weiter. Um die Prüfung zu aktivieren, setze das Worker-Secret und klicke erneut auf **Initialisieren**. Alternativ kannst du zuerst die bisherige URL über Telegrams `setWebhook` mit demselben `secret_token` registrieren und anschließend das Worker-Secret setzen. Lasse `drop_pending_updates` weg, um ausstehende Updates zu behalten. Bei der Umstellung können Zustellungen ohne passendes Secret HTTP 401 erhalten. Telegram wiederholt fehlgeschlagene Zustellungen und speichert nicht zugestellte Updates bis zu 24 Stunden.
+
+[Telegram Bot API](https://core.telegram.org/bots/api#setwebhook)
+
 ## Bot {#bot}
 
 - Kann Benutzer in eine Whitelist setzen
@@ -41,7 +49,7 @@ pnpm wrangler secret put TELEGRAM_BOT_TOKEN
 > [!NOTE]
 > Diese Funktion ist seit v1.2.0 verfügbar.
 
-Das Telegram-Bot unterstützt die Wechselung zwischen Chinesisch und Englisch. Benutzer können ihre Sprachvorlieben über den `/lang`-Befehl einstellen.
+Mit `/lang <Sprachcode>` lässt sich die Sprache einstellen. `zh`, `zh-Hant`, `en`, `es`, `pt-BR`, `ja`, `de`, `ar`, `fr`, `ru`, `it`.
 
 ### Sprachwechsel aktivieren {#enable-language-switching}
 
@@ -85,7 +93,7 @@ Administratoren können die **globale E-Mail-Push-Funktion** im Admin-Panel unte
 > [!NOTE]
 > Diese Funktion ist seit v1.5.0 verfügbar.
 
-Setzen Sie `ENABLE_TG_PUSH_ATTACHMENT = true`, um die Versendung von E-Mail-Anhängen per Telegram-Push zu aktivieren.
+Setze `ENABLE_TG_PUSH_ATTACHMENT = true`, um Anhänge als Telegram-Mediengruppen zu senden. Gruppen benötigen mindestens zwei Dateien. Ein einzelner Anhang oder eine letzte Gruppe mit nur einer Datei wird derzeit nicht zugestellt.
 
 - Die maximale Größe eines einzelnen Dateis ist 50 MB (Grenze der Telegram-Bot-API), überlange Anhänge werden übersprungen.
 - Mehrere Anhänge werden in Batches über `sendMediaGroup` gesendet, bis zu 6 pro Batch.

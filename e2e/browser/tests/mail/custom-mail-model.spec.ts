@@ -189,6 +189,65 @@ async function openModelForm(page: Page, jwt: string, frontendUrl = FRONTEND_URL
   return openModelDialog(page);
 }
 
+test('allowlisted mailboxes use the site model until a custom model is saved and again after removal', async ({ page, request }) => {
+  const mailbox = await createTestAddress(request, 'custom-allowed-');
+  const calls: string[] = [];
+  try {
+    await page.route(/\/api\/(settings|mails\/(\d+\/)?(custom-model|summarize|translate))(\?|$)/, route => {
+      const req = route.request();
+      if (req.method() === 'POST') calls.push(new URL(req.url()).pathname.split('/').pop()!);
+      return route.continue({ headers: {
+        ...req.headers(), 'x-test-https': 'true', 'x-test-custom-mail-processing': 'true',
+        'x-test-mail-processing-provider': 'workers-ai',
+        'x-test-ai-allowlist': JSON.stringify({ enableAllowList: true, allowList: [mailbox.address] }),
+      } });
+    });
+    const seeded = await request.post(`${WORKER_URL}/__test/seed_mail`, {
+      data: { address: mailbox.address, raw: `Subject: ${subject}\r\nContent-Type: text/plain\r\n\r\n${text}` },
+    });
+    expect(seeded.ok()).toBe(true);
+    await page.goto(`${FRONTEND_URL}/en/?jwt=${mailbox.jwt}`);
+    const summarize = page.getByRole('button', { name: 'Summarize', exact: true });
+    const translate = page.getByRole('button', { name: 'Translate', exact: true });
+    const summary = page.locator('.mail-processing-summary');
+    const translation = page.locator('.mail-content > .mail-translation');
+    await summarize.click();
+    await expect(summary).toContainText('Summary (en):');
+    expect(calls).toEqual(['summarize']);
+
+    await page.getByText('Mailbox Settings', { exact: true }).click();
+    await page.locator('summary', { hasText: 'Mail AI Assistant' }).click();
+    const form = await openModelDialog(page);
+    await form.getByLabel('API Base URL').fill('https://mail-processing.e2e.invalid/v1');
+    await form.getByLabel('Model name').fill('e2e-mail-model');
+    await form.getByLabel('API Key').fill('e2e-mail-processing-key');
+    await form.getByRole('checkbox', { name: 'Use server-side proxy' }).click();
+    await form.getByRole('button', { name: 'Save model' }).click();
+    await expect(form.getByRole('status')).toHaveText('Saved in this browser');
+    await closeModelDialog(page);
+    await page.getByText('Inbox', { exact: true }).click();
+    await summarize.click();
+    await expect(summary).toContainText('Summary (en):');
+    await translate.click();
+    await expect(translation).toHaveText(`Translation (en): ${text}`);
+    expect(calls).toEqual(['summarize', 'custom-model', 'custom-model']);
+
+    await page.getByRole('button', { name: 'Show original', exact: true }).click();
+    await page.getByText('Mailbox Settings', { exact: true }).click();
+    await page.locator('summary', { hasText: 'Mail AI Assistant' }).click();
+    await openModelDialog(page);
+    await form.getByRole('button', { name: 'Remove model' }).click();
+    await expect(form.getByRole('status')).toHaveText('Model removed');
+    await closeModelDialog(page);
+    await page.getByText('Inbox', { exact: true }).click();
+    await translate.click();
+    await expect(translation).toHaveText(`Translation (en): ${text}`);
+    expect(calls.at(-1)).toBe('translate');
+  } finally {
+    await deleteAddress(request, mailbox.jwt);
+  }
+});
+
 test('site forwarding checks the selected base URL before sending content and keeps only same-origin session cookies', async ({ page, request }) => {
   const mailbox = await createTestAddress(request, 'custom-proxy-');
   const baseUrl = 'https://mail-processing.e2e.invalid/v1';
@@ -319,25 +378,28 @@ test('site forwarding checks the selected base URL before sending content and ke
   }
 });
 
-test('the browser does not send mail or the API key when the Worker lacks public egress', async ({ page, request }) => {
-  test.skip(!WORKER_URL_ENV_OFF || !FRONTEND_URL_ENV_OFF, 'The no-egress Worker and frontend are not configured');
-  const mailbox = await createTestAddress(request, 'custom-no-egress-', TEST_DOMAIN, WORKER_URL_ENV_OFF);
-  const baseUrl = provider + '/v1';
-  const checks: { query: Record<string, string>; body: string | null }[] = [];
-  let modelRequests = 0;
+test('the browser proxies summaries and translations without the public-fetch flag', async ({ page, request }) => {
+  test.skip(!WORKER_URL_ENV_OFF || !FRONTEND_URL_ENV_OFF, 'The env-off Worker and frontend are not configured');
+  const mailbox = await createTestAddress(request, 'custom-proxy-', TEST_DOMAIN, WORKER_URL_ENV_OFF);
+  const baseUrl = 'https://mail-processing.e2e.invalid/v1';
+  const calls: string[] = [];
   try {
-    await page.route(/\/api\/(settings$|mails\/custom-model\?)/, route => {
+    await page.route(/\/api\/(settings$|mails\/(\d+\/)?custom-model(\?|$))/, route => {
       const req = route.request();
       const url = new URL(req.url());
       if (url.pathname === '/api/mails/custom-model') {
-        checks.push({ query: Object.fromEntries(url.searchParams), body: req.postData() });
+        expect(Object.fromEntries(url.searchParams)).toEqual({ baseUrl });
+        expect(req.postData()).toBeNull();
+        calls.push('check');
+      } else if (req.method() === 'POST') {
+        calls.push(req.postDataJSON().action);
       }
       return route.continue({ headers: {
         ...req.headers(), 'x-test-https': 'true', 'x-test-custom-mail-processing': 'true',
       } });
     });
-    await page.route(/\/api\/mails\/\d+\/custom-model$|https:\/\/personal-ai\.example\.test\//, route => {
-      modelRequests++;
+    await page.route('https://mail-processing.e2e.invalid/**', route => {
+      calls.push('direct');
       return route.abort();
     });
     const seeded = await request.post(`${WORKER_URL_ENV_OFF}/__test/seed_mail`, {
@@ -346,8 +408,8 @@ test('the browser does not send mail or the API key when the Worker lacks public
     expect(seeded.ok()).toBe(true);
     const form = await openModelForm(page, mailbox.jwt, FRONTEND_URL_ENV_OFF);
     await form.getByLabel('API Base URL').fill(baseUrl);
-    await form.getByLabel('Model name').fill(model);
-    await form.getByLabel('API Key').fill(key);
+    await form.getByLabel('Model name').fill('e2e-mail-model');
+    await form.getByLabel('API Key').fill('e2e-mail-processing-key');
     await form.getByRole('checkbox', { name: 'Use server-side proxy' }).click();
     await form.getByRole('button', { name: 'Save model' }).click();
     await expect(form.getByRole('status')).toHaveText('Saved in this browser');
@@ -355,12 +417,11 @@ test('the browser does not send mail or the API key when the Worker lacks public
     await page.getByText('Inbox', { exact: true }).click();
     await page.getByText(subject, { exact: true }).first().click();
 
-    for (const action of ['Summarize', 'Translate']) {
-      await page.getByRole('button', { name: action, exact: true }).click();
-      await expect(page.getByText(/The server-side proxy is unavailable for this API address/)).toBeVisible();
-    }
-    expect(checks).toEqual(Array.from({ length: 2 }, () => ({ query: { baseUrl }, body: null })));
-    expect(modelRequests).toBe(0);
+    await page.getByRole('button', { name: 'Summarize', exact: true }).click();
+    await expect(page.locator('.mail-processing-summary')).toContainText(`Summary (en): Subject: ${subject}`);
+    await page.getByRole('button', { name: 'Translate', exact: true }).click();
+    await expect(page.locator('.mail-content > .mail-translation')).toHaveText(`Translation (en): ${text}`);
+    expect(calls).toEqual(['check', 'summarize', 'check', 'translate']);
   } finally {
     const deleted = await request.delete(`${WORKER_URL_ENV_OFF}/admin/delete_address/${mailbox.address_id}`);
     expect(deleted.ok()).toBe(true);
@@ -376,7 +437,8 @@ test('simple mode pauses only automatic refresh while the custom model form is o
     await page.route('**/api/settings', route => route.continue({
       headers: { ...route.request().headers(), 'x-test-custom-mail-processing': 'true' },
     }));
-    await page.route('**/api/mails?limit=1&offset=0', route => {
+    await page.route(url => url.pathname === '/api/mails'
+      && url.searchParams.get('limit') === '1' && url.searchParams.get('offset') === '0', route => {
       inboxRequests++;
       return route.continue();
     });

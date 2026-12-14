@@ -28,6 +28,14 @@ cd worker
 pnpm wrangler secret put TELEGRAM_BOT_TOKEN
 ```
 
+### Webhook の認証 {#webhook-authentication}
+
+専用の `TELEGRAM_WEBHOOK_SECRET` を Worker Secret として保存します。英数字、アンダースコア、ハイフンのみを使い、1～256 文字にしてください。32 バイトの乱数を 16 進数にした値が適しています。新しいボットでは、シークレットを設定してから **初期化** をクリックします。
+
+シークレットが未設定または空の場合、既存のボットは従来どおり動作します。認証を有効にするには、Worker Secret を設定してから **初期化** をクリックします。先に Telegram の `setWebhook` で現在の URL を同じ `secret_token` とともに再登録し、その後で Worker Secret を設定する方法もあります。保留中の更新を残すため、`drop_pending_updates` は指定しません。切り替え中は、シークレットが一致しない配信で HTTP 401 が返ることがあります。Telegram は配信に失敗した更新の送信を再試行し、未配信の更新を最大 24 時間保持します。
+
+[Telegram Bot API](https://core.telegram.org/bots/api#setwebhook)
+
 ## ボット {#bot}
 
 - ホワイトリストユーザーを設定できます
@@ -41,7 +49,7 @@ pnpm wrangler secret put TELEGRAM_BOT_TOKEN
 > [!NOTE]
 > この機能はv1.2.0以降で利用可能です。
 
-Telegram Botは中国語と英語の切り替えをサポートしています。ユーザーは`/lang`コマンドを使って言語設定を変更できます。
+`/lang <言語コード>` で表示言語を設定できます。 `zh`、`zh-Hant`、`en`、`es`、`pt-BR`、`ja`、`de`、`ar`、`fr`、`ru`、`it`.
 
 ### 言語切替を有効にする {#enable-language-switching}
 
@@ -85,7 +93,7 @@ Telegram Botは**ユーザーごとのプッシュ通知**をサポートしま�
 > [!NOTE]
 > この機能はv1.5.0以降で利用可能です。
 
-`ENABLE_TG_PUSH_ATTACHMENT = true`を設定することで、Telegramプッシュを通じてメール添付ファイルを送信できるようになります。
+`ENABLE_TG_PUSH_ATTACHMENT = true` を設定すると、添付ファイルを Telegram のメディアグループとして送信します。グループには 2 件以上が必要なため、添付が 1 件だけの場合や最後のグループが 1 件だけの場合は送信されません。
 
 - 単一ファイルのサイズ制限は50MBです（Telegram Bot APIの制限）。過大な添付ファイルはスキップされます。
 - `sendMediaGroup`を通じて、最大6個までの複数の添付ファイルを一括で送信されます。

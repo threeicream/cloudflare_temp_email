@@ -17,8 +17,11 @@ test('browser-configured models have an independent default-off flag', async ({ 
   try {
     expect(await getSettings()).toMatchObject({ enableMailProcessing: false, enableCustomMailProcessing: false });
     expect(await getSettings(custom)).toMatchObject({ enableMailProcessing: false, enableCustomMailProcessing: true });
-    expect(await getSettings({ ...custom, ...resultHeaders })).toMatchObject({
+    expect(await getSettings(resultHeaders)).toMatchObject({
       enableMailProcessing: true, enableCustomMailProcessing: false,
+    });
+    expect(await getSettings({ ...custom, ...resultHeaders })).toMatchObject({
+      enableMailProcessing: true, enableCustomMailProcessing: true,
     });
     const blocked = { ...resultHeaders, 'x-test-ai-allowlist': '{"enableAllowList":true,"allowList":[]}' };
     expect(await getSettings({ ...custom, ...blocked })).toMatchObject({
@@ -33,12 +36,15 @@ test('browser-configured models have an independent default-off flag', async ({ 
   }
 });
 
-async function seedMail(request: APIRequestContext, address: string, jwt: string, mime: string, body: string, subject = 'An update') {
-  const response = await request.post(`${WORKER_URL}/__test/seed_mail`, { data: {
+async function seedMail(
+  request: APIRequestContext, address: string, jwt: string, mime: string, body: string,
+  subject = 'An update', workerUrl = WORKER_URL,
+) {
+  const response = await request.post(`${workerUrl}/__test/seed_mail`, { data: {
     address, raw: `Subject: ${subject}\r\nContent-Type: ${mime}; charset=utf-8\r\n\r\n${body}`,
   } });
   expect(response.ok()).toBe(true);
-  const inbox = await request.get(`${WORKER_URL}/api/mails?limit=1&offset=0`, { headers: auth(jwt) });
+  const inbox = await request.get(`${workerUrl}/api/mails?limit=1&offset=0`, { headers: auth(jwt) });
   expect(inbox.ok()).toBe(true);
   return (await inbox.json()).results[0];
 }
@@ -68,7 +74,11 @@ test('custom proxy accepts public HTTPS model hosts and preserves mailbox author
     expect((await checkBase(publicBase, enableProxy)).status()).toBe(401);
     expect(await (await checkBase(publicBase, { ...headers, 'x-test-https': 'false' })).json()).toEqual({ allowed: false });
     expect(await (await checkBase(publicBase, { ...headers, 'x-test-custom-mail-processing': 'false' })).json()).toEqual({ allowed: false });
-    expect(await (await checkBase(publicBase, { ...headers, ...resultHeaders })).json()).toEqual({ allowed: false });
+    const allowlisted = {
+      ...headers, ...resultHeaders,
+      'x-test-ai-allowlist': JSON.stringify({ enableAllowList: true, allowList: [owner.address] }),
+    };
+    expect(await (await checkBase(publicBase, allowlisted)).json()).toEqual({ allowed: true });
     for (const protocol of ['openai-chat', 'openai-responses', 'claude-messages']) {
       const summary = await request.post(url, { headers, data: { ...data, protocol } });
       expect(summary.status(), await summary.text()).toBe(200);
@@ -89,9 +99,10 @@ test('custom proxy accepts public HTTPS model hosts and preserves mailbox author
     expect((await request.post(url, { headers: { ...enableProxy, ...auth(other.jwt) }, data })).status()).toBe(404);
     expect((await request.post(url, { headers: { ...headers, 'x-test-https': 'false' }, data })).status()).toBe(403);
     expect((await request.post(url, { headers: { ...headers, 'x-test-custom-mail-processing': 'false' }, data })).status()).toBe(403);
-    expect((await request.post(url, { headers: { ...headers, ...resultHeaders }, data })).status()).toBe(403);
+    expect((await request.post(url, { headers: allowlisted, data })).status()).toBe(200);
     for (const baseUrl of [publicBase + '?x=1', publicBase.replace('https:', 'http:'),
-      'https://localhost/', 'https://model.internal/', 'https://127.0.0.1/', 'https://[::1]/']) {
+      'https://localhost/', 'https://model.internal/', 'https://model.lan/', 'https://model.home.arpa/',
+      'https://127.0.0.1/', 'https://[::1]/', 'https://8.8.8.8/', 'https://user:pass@model.example.com/']) {
       expect(await (await checkBase(baseUrl, headers)).json()).toEqual({ allowed: false });
       expect((await request.post(url, { headers, data: { ...data, baseUrl } })).status()).toBe(403);
     }
@@ -107,21 +118,28 @@ test('custom proxy accepts public HTTPS model hosts and preserves mailbox author
   }
 });
 
-test('the browser can use custom models without the public-fetch flag but the Worker will not proxy', async ({ request }) => {
+test('custom model proxy works with only the custom processing switch and no public-fetch flag', async ({ request }) => {
   test.skip(!WORKER_URL_ENV_OFF, 'WORKER_URL_ENV_OFF is not configured');
-  const { jwt, address_id } = await createTestAddress(request, 'proxy-no-public-fetch-', TEST_DOMAIN, WORKER_URL_ENV_OFF);
-  const headers = { ...auth(jwt), 'x-test-https': 'true', 'x-test-custom-mail-processing': 'true' };
+  const { jwt, address, address_id } = await createTestAddress(request, 'proxy-no-public-fetch-', TEST_DOMAIN, WORKER_URL_ENV_OFF);
+  const headers = { ...auth(jwt), 'x-test-https': 'true', 'x-test-custom-mail-processing': 'true', 'x-lang': 'en' };
   const baseUrl = 'https://mail-processing.e2e.invalid/v1';
   try {
     const settings = await request.get(`${WORKER_URL_ENV_OFF}/api/settings`, { headers });
     expect(await settings.json()).toMatchObject({ enableCustomMailProcessing: true });
     const check = await request.get(`${WORKER_URL_ENV_OFF}/api/mails/custom-model`, { headers, params: { baseUrl } });
-    expect(await check.json()).toEqual({ allowed: false });
-    const proxy = await request.post(`${WORKER_URL_ENV_OFF}/api/mails/1/custom-model`, {
-      headers, data: { action: 'summarize', protocol: 'openai-chat', baseUrl, model: 'e2e-mail-model',
-        apiKey: 'e2e-mail-processing-key', subject: 'A test message', text: 'Synthetic body' },
+    expect(await check.json()).toEqual({ allowed: true });
+    const mail = await seedMail(request, address, jwt, 'text/plain', 'Synthetic body', 'A test message', WORKER_URL_ENV_OFF);
+    const url = `${WORKER_URL_ENV_OFF}/api/mails/${mail.id}/custom-model`;
+    const data = {
+      protocol: 'openai-chat', baseUrl, model: 'e2e-mail-model',
+      apiKey: 'e2e-mail-processing-key', subject: 'A test message', text: 'Synthetic body',
+    };
+    const summary = await request.post(url, { headers, data: { ...data, action: 'summarize' } });
+    expect(await summary.json()).toEqual({ text: 'Summary (en): Subject: A test message\n\nSynthetic body' });
+    const translation = await request.post(url, { headers, data: { ...data, action: 'translate' } });
+    expect(await translation.json()).toEqual({
+      subject: 'Translation (en): A test message', text: 'Translation (en): Synthetic body',
     });
-    expect(proxy.status()).toBe(403);
   } finally {
     const deleted = await request.delete(`${WORKER_URL_ENV_OFF}/admin/delete_address/${address_id}`);
     expect(deleted.ok()).toBe(true);

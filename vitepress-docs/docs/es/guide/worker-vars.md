@@ -21,7 +21,7 @@ A menos que una entrada o sus notas describan un fallback diferente, un booleano
 | `ENABLE_USER_DELETE_EMAIL` | Texto/JSON   | No       | ¿Permitir que los usuarios eliminen correos electrónicos?                                | `false`              | `true` |
 | `ENABLE_MAIL_READ_STATUS`  | Texto/JSON   | No       | Habilita el estado de correos leídos/no leídos. Actualice el esquema de la base de datos antes de habilitarlo. | `false` | `true` |
 | `ENABLE_MAIL_PROCESSING`   | Texto/JSON   | No       | Activar resúmenes a demanda y traducción a través del [servicio de IA del sitio](./feature/ai-extract#mail-processing), de forma independiente de la extracción automática | `false` | `true` |
-| `ENABLE_CUSTOM_MAIL_PROCESSING` | Texto/JSON | No | Permite usar [Modelos configurados en el navegador](./feature/ai-extract#custom-mail-models) en buzones sin acceso al modelo del sitio | `false` | `true` |
+| `ENABLE_CUSTOM_MAIL_PROCESSING` | Texto/JSON | No | Permite usar [modelos configurados en el navegador](./feature/ai-extract#custom-mail-models) en todos los buzones | `false` | `true` |
 | `ENABLE_MAIL_PROCESSING_READ_FROM_SERVER` | Texto/JSON | No | Lee y analiza el correo guardado para obtener resúmenes y traducciones, en lugar de aceptar el contenido proporcionado por el navegador. | `false` | `true` |
 | `MAIL_PROCESSING_MAX_INPUT_LENGTH` | Texto/JSON | No | Límite de caracteres de entrada del modelo para ambos modos, hasta 120,000; todavía se aplican los límites propios del modelo | `24000` | `36000` |
 | `MAIL_PROCESSING_PROVIDER` | Texto        | Cuando está activado | Proveedor de modelos de sitio para resúmenes y traducciones a demanda | Ninguno | `workers-ai` |
@@ -161,7 +161,7 @@ Cuando `ADMIN_API_IP_WHITELIST` no está definido o está vacío, las IPs de ori
 
 | Nombre de la variable                         | Tipo      | Requerido | Descripción                                                                                          | Predeterminado / Cuando no establecido | Ejemplo   |
 | ------------------------------------- | --------- | -------- | ---------------------------------------------------------------------------------------------------- | -------------------- | --------- |
-| `USER_DEFAULT_ROLE`                   | Texto      | No       | Rol predeterminado para nuevos usuarios, solo efectivo cuando la verificación de correo electrónico está activada                        | Vacío; no se ha asignado ninguna función. | `vip`  |
+| `USER_DEFAULT_ROLE` | Texto | No | Rol predeterminado al registrarse con verificación por correo o al iniciar sesión por OAuth2 por primera vez. No uses `ADMIN_USER_ROLE`. | Vacío; no se ha asignado ninguna función. | `vip` |
 | `ADMIN_USER_ROLE`                     | Texto      | No       | Los usuarios cuyo rol es `ADMIN_USER_ROLE` pueden acceder a la Consola Administrativa                               | Vacío; ninguna función otorga acceso de administrador | `admin` |
 | `USER_ROLES`                          | JSON      | No       | Lista personalizada de roles de usuario; `role` es un nombre personalizado, mientras que `vip` y `admin` son solo ejemplos.             | `[]`                 | Véase abajo |
 | `DISABLE_ANONYMOUS_USER_CREATE_EMAIL` | Texto/JSON | No       | Deshabilitar la creación de buzones de correo de usuarios anónimos; cuando esté activado, los usuarios solo pueden crear direcciones después de iniciar sesión.   | `false`              | `true`    |
@@ -181,7 +181,7 @@ Cuando `ADMIN_API_IP_WHITELIST` no está definido o está vacío, las IPs de ori
 
 | Nombre de la variable              | Tipo        | Requerido | Descripción                                                              | Predeterminado / Cuando no establecido | Ejemplo               |
 | -------------------------- | ----------- | -------- | ------------------------------------------------------------------------ | -------------------- | --------------------- |
-| `DEFAULT_LANG`             | Texto        | No       | Idioma predeterminado del mensaje de error API del Worker, soporta `zh`/`en`                | Las API generales se redirigen a `en`; Telegram se redirige a `zh` | `zh` |
+| `DEFAULT_LANG`             | Texto        | No       | Idioma predeterminado del mensaje de error API del Worker, soporta `zh`, `zh-Hant`, `en`, `es`, `pt-BR`, `ja`, `de`, `ar`, `fr`, `ru`, `it`                | Las API generales se redirigen a `en`; Telegram se redirige a `zh` | `zh` |
 | `TITLE`                    | Texto        | No       | Título de la página frontend personalizada del sitio web, soporta HTML                        | Título localizado integrado | `Custom Title`    |
 | `ANNOUNCEMENT`             | Texto        | No       | Anuncio de página frontend personalizada, soporta HTML                         | Vacio; oculto        | `Custom Announcement` |
 | `ALWAYS_SHOW_ANNOUNCEMENT` | Texto/JSON   | No       | ¿Mostrar siempre un anuncio incluso cuando no haya cambios?               | `false`              | `true`                |
@@ -198,6 +198,7 @@ Cuando `ADMIN_API_IP_WHITELIST` no está definido o está vacío, las IPs de ori
 
 | Nombre de la variable        | Tipo      | Requerido | Descripción                                                                 | Predeterminado / Cuando no establecido | Ejemplo |
 | -------------------- | --------- | -------- | --------------------------------------------------------------------------- | -------------------- | ------- |
+| `TELEGRAM_WEBHOOK_SECRET` | Secreto | No | Autentica las entregas del webhook de Telegram. Puede quedar sin configurar en instalaciones anteriores. [Telegram](./feature/telegram.md#webhook-authentication) | — | — |
 | `TG_MAX_ADDRESS`     | Número    | No       | Número máximo de buzones que pueden estar vinculados al Bot de Telegram           | `5`                  | `5`     |
 | `TG_BOT_INFO`        | Texto      | No       | La información predefinida del bot puede reducir la latencia de webhook.                              | Vacío; consultado en tiempo de ejecución | `{}` |
 | `TG_ALLOW_USER_LANG` | Texto/JSON | No       | Permite a los usuarios cambiar el idioma mediante el comando `/lang`                          | `false`              | `true`  |

@@ -30,7 +30,12 @@
   <a href="README.JA.md">日本語</a> |
   <a href="README.ES.md">Español</a> |
   <strong>Português (Brasil)</strong> |
-  <a href="README.DE.md">Deutsch</a>
+  <a href="README.DE.md">Deutsch</a> |
+  <a href="README.AR.md">العربية</a> |
+  <a href="README.ZH-HANT.md">繁體中文</a> |
+  <a href="README.FR.md">Français</a> |
+  <a href="README.RU.md">Русский</a> |
+  <a href="README.IT.md">Italiano</a>
 </p>
 
 <p align="center">
@@ -75,6 +80,15 @@
 
 ## Guia de implantação
 
+### Implantar com um agente de IA
+
+Copie esta instrução para o seu agente de IA:
+
+```text
+Ajude-me a implantar o Cloudflare Temp Email com este guia: liste primeiro os pré-requisitos e, ao terminar, informe as URLs do frontend e da API e os resultados da verificação.
+https://temp-mail-docs.awsl.uk/pt-BR/guide/quick-start
+```
+
 <p>
   <a href="https://temp-mail-docs.awsl.uk/pt-BR/guide/cli/pre-requisite"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/buttons-dark.svg#pt-br-terminal"><img src="../assets/readme/buttons.svg#pt-br-terminal" width="160" height="36" alt="Implantar pela CLI"></picture></a>
   <a href="https://temp-mail-docs.awsl.uk/pt-BR/guide/ui/d1"><picture><source media="(prefers-color-scheme: dark)" srcset="../assets/readme/buttons-dark.svg#pt-br-cloudflare"><img src="../assets/readme/buttons.svg#pt-br-cloudflare" width="264" height="36" alt="Implantar pelo painel da Cloudflare"></picture></a>
@@ -107,8 +121,8 @@ Experimentar a caixa postal → [https://mail.awsl.uk/](https://mail.awsl.uk/)
 - **Endereços e contas** — Crie caixas postais nos seus domínios, proteja-as com senhas e vincule-as a contas com OAuth2 ou chaves de acesso.
 - **Administração** — Configure funções, permissões de envio, filtros de spam e a limpeza agendada.
 - **Integrações** — Use SMTP, IMAP, Telegram, webhooks, armazenamento compatível com S3 ou agentes de IA.
-- A interface oferece seis idiomas: inglês, chinês simplificado, japonês, espanhol, português do Brasil e alemão.
-- As mensagens da API do Worker estão disponíveis em inglês e chinês simplificado. Para os demais idiomas, a API usa o inglês.
+- A interface web e as mensagens da API do Worker estão disponíveis em onze idiomas: inglês, chinês simplificado, chinês tradicional, japonês, espanhol, português do Brasil, alemão, árabe, francês, russo e italiano.
+- Se for solicitado um código de idioma não compatível, a API do Worker retorna mensagens em inglês.
 
 [Lista completa de recursos](../features/FEATURES.PT-BR.md) · [Guia ilustrado de recursos](https://temp-mail-docs.awsl.uk/pt-BR/guide/features/overview)
 

@@ -7,10 +7,38 @@
   <a href="CHANGELOG.JA.md">日本語</a> |
   <a href="CHANGELOG.ES.md">Español</a> |
   <a href="CHANGELOG.PT-BR.md">Português (Brasil)</a> |
-  <a href="CHANGELOG.DE.md">Deutsch</a>
+  <a href="CHANGELOG.DE.md">Deutsch</a> |
+  <a href="CHANGELOG.AR.md">العربية</a> |
+  <a href="CHANGELOG.ZH-HANT.md">繁體中文</a> |
+  <a href="CHANGELOG.FR.md">Français</a> |
+  <a href="CHANGELOG.RU.md">Русский</a> |
+  <a href="CHANGELOG.IT.md">Italiano</a>
 </p>
 
-## v1.15.0(main)
+## v1.16.0(main)
+
+### 新機能
+
+- feat: |Webhook| Bark プリセットを改善し、POST `/push` で `device_key` を URL ではなく JSON ボディに入れるようにしました。メール本文は既定では含まれなくなり、保存済みの Webhook 設定は変わりません。
+- feat: |i18n| フロントエンド、Worker、Telegram、ドキュメントに繁体字中国語、フランス語、ロシア語、イタリア語を追加。
+- feat: |i18n| Worker のエラーと Telegram の言語選択を多言語化し、アラビア語のドキュメントを追加
+- feat: |フロントエンド| アラビア語（`ar`）のインターフェース言語を追加する。右から左へのレイアウト、アラビア文字に対応したフォント、完全な翻訳を含み、アラビア語はメール翻訳の対象言語としても利用できる。
+
+### バグ修正
+
+- fix: |メールボックス| 許可リストにあるメールボックスでも、既定のサイトモデルの代わりにカスタムモデルを使用できるようにしました。
+- fix: |メールボックス| Worker のルーティング設定を変更せずに、`ENABLE_CUSTOM_MAIL_PROCESSING` だけでカスタムモデルのプロキシを利用できるようにしました。
+- fix: |Webhook| ユーザーが設定した Webhook URL 経由の SSRF をブロック：有効化、テスト、配信では認証情報を埋め込まない公開 http/https URL のみを受け付け、リダイレクトは追跡されなくなりました（リダイレクトに依存する URL は最終宛先に置き換えてください）。無効化された旧 Webhook はオフのまま保存でき、1 つの配信失敗が他を妨げることもなくなりました。
+- fix: |フロントエンド| アラビア語の画面で言語メニューが表示領域の外に出る問題を、デスクトップとモバイルの両方で修正しました。
+- fix: |設定| 不正または有限でない数値設定（空文字列、`12abc`、`Infinity` など）には既定値を使います。`1e3` などの数値文字列が表す整数値は従来どおりです。
+- fix: |Telegram| あるチャットへの送信に失敗しても、ほかの宛先への Telegram メール通知を続行します。
+
+### 改善
+
+- perf: |受信トレイ| メインの受信トレイとシンプルモードでは、既定でメールの総数を集計しません。「表示」で「総ページ数を表示」を有効にすると、総数に基づくページ分けを利用できます。
+- docs: |Docs| README とクイックスタートに、AI エージェントでデプロイするためのコピープロンプトを追加します。
+
+## v1.15.0
 
 ### 新機能
 
@@ -22,6 +50,9 @@
 
 ### バグ修正
 
+- fix: |管理画面| 再読み込み時はユーザーのロールを確認してから、管理者パスワードのダイアログを表示します。
+- fix: |送信済みメール| PC とモバイルの送信済みメールのプレビューで、表示前に HTML をサニタイズします。
+- fix: |Telegram| 既存の Webhook URL を維持したまま、Telegram Webhook の認証を任意で有効化できるようにしました。 Webhook レスポンスで返す Bot API の応答も保持します。
 - fix: |CI| PR-Agent ワークフローのリポジトリコンテンツへのアクセス権限を読み取り専用に設定する。
 - fix: |フロントエンドの国際化| en、zh、de、es、ja、pt-BR のメッセージ（`forward@example.com` のプレースホルダーと OAuth2 のメールアドレス形式のヒント）に含まれる文字 `@` を `{'@'}` にエスケープし、vue-i18n の「Invalid linked format」エラーを防ぐ。全言語のすべてのメッセージをレンダリングするテストも追加する。
 - fix: |メール送信| `/admin/send_mail_by_binding`は`encoding: "base64"`で添付ファイルを受け付け、それをバイト数にデコードした後、`SEND_MAIL`に渡すため、受信者がファイルとしてbase64テキストを取得することはなくなります。マークされていない添付ファイルは変更されません。

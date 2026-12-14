@@ -21,7 +21,7 @@ Sofern eine Eintragung oder ihre Anmerkungen einen anderen Fallback beschreiben,
 | `ENABLE_USER_DELETE_EMAIL` | Text/JSON   | Kein       | Ob Benutzer E-Mails löschen dürfen                                | `false`              | `true` |
 | `ENABLE_MAIL_READ_STATUS`  | Text/JSON   | Kein       | Ermöglicht den Zustand „gelesen/ungelesen“ der E-Mails. Erweitern Sie das Datenbankschema, bevor Sie das Feature aktivieren. | `false` | `true` |
 | `ENABLE_MAIL_PROCESSING`   | Text/JSON   | Kein       | Erhöhen Sie auf Anfrage Zusammenfassungen und Übersetzungen über den [Site AI-Dienst](./feature/ai-extract#mail-processing), unabhängig von der automatischen Extraktion | `false` | `true` |
-| `ENABLE_CUSTOM_MAIL_PROCESSING` | Text/JSON | Nein | Erlaubt [Im Browser konfigurierte Modelle](./feature/ai-extract#custom-mail-models) für Postfächer ohne Zugriff auf das Modell der Instanz | `false` | `true` |
+| `ENABLE_CUSTOM_MAIL_PROCESSING` | Text/JSON | Nein | Erlaubt [eigene Modelle](./feature/ai-extract#custom-mail-models) für alle Postfächer | `false` | `true` |
 | `ENABLE_MAIL_PROCESSING_READ_FROM_SERVER` | Text/JSON | Kein | Lese und analysiere die gespeicherte E-Mail für Zusammenfassungen und Übersetzungen, anstatt den von dem Browser bereitgestellten Inhalt zu akzeptieren | `false` | `true` |
 | `MAIL_PROCESSING_MAX_INPUT_LENGTH` | Text/JSON | Kein | Eingabengrenze für das Modell in beiden Modi: bis zu 120.000 Zeichen; die eigenen Grenzen des Modells gelten weiterhin. | `24000` | `36000` |
 | `MAIL_PROCESSING_PROVIDER` | Text        | Wenn aktiviert | Anbieter von Site-Modellen für auf Anfrage erstellte Zusammenfassungen und Übersetzungen | Keines | `workers-ai` |
@@ -161,7 +161,7 @@ Wenn `ADMIN_API_IP_WHITELIST` nicht gesetzt oder leer ist, werden die Quell-IPs 
 
 | Variablenname                         | Typ      | Erforderlich | Beschreibung                                                                                          | Standardwert / Wenn nicht gesetzt | Beispiel   |
 | ------------------------------------- | --------- | -------- | ---------------------------------------------------------------------------------------------------- | -------------------- | --------- |
-| `USER_DEFAULT_ROLE`                   | Text      | Kein       | Standardrolle für neue Benutzer – nur dann gültig, wenn die E-Mail-Verifizierung aktiviert ist                        | Leer; keine Rolle zugewiesen | `vip`  |
+| `USER_DEFAULT_ROLE` | Text | Kein | Standardrolle bei der Registrierung mit E-Mail-Verifizierung oder der ersten Anmeldung über OAuth2. Nie auf `ADMIN_USER_ROLE` setzen. | Leer; keine Rolle zugewiesen | `vip` |
 | `ADMIN_USER_ROLE`                     | Text      | Kein       | Benutzer, deren Rolle `ADMIN_USER_ROLE` entspricht, können den Admin-Console zugänglich machen.                               | Leer – keine Rolle gewährt Admin-Zugriff | `admin` |
 | `USER_ROLES`                          | JSON      | Kein       | Benutzerrolle-Liste mit individuellen Eigenschaften; `role` ist ein benutzerdefinierter Name, während `vip` und `admin` nur Beispiele sind.             | `[]`                 | Siehe unten |
 | `DISABLE_ANONYMOUS_USER_CREATE_EMAIL` | Text/JSON | Kein       | Deaktivieren der Erstellung von anonymen Benutzer-Postfächer; wenn aktiviert, können Benutzer Adressen nur nach Anmeldung erstellen   | `false`              | `true`    |
@@ -181,7 +181,7 @@ Wenn `ADMIN_API_IP_WHITELIST` nicht gesetzt oder leer ist, werden die Quell-IPs 
 
 | Variablenname              | Typ        | Erforderlich | Beschreibung                                                              | Standardwert / Wenn nicht gesetzt | Beispiel               |
 | -------------------------- | ----------- | -------- | ------------------------------------------------------------------------ | -------------------- | --------------------- |
-| `DEFAULT_LANG`             | Text        | Kein       | Standardsprache für die Worker-Fehlermeldungen, unterstützt `zh`/`en`                | Allgemeine APIs weichen auf `en` um; Telegram weicht auf `zh` um. | `zh` |
+| `DEFAULT_LANG`             | Text        | Kein       | Standardsprache für die Worker-Fehlermeldungen, unterstützt `zh`, `zh-Hant`, `en`, `es`, `pt-BR`, `ja`, `de`, `ar`, `fr`, `ru`, `it`                | Allgemeine APIs weichen auf `en` um; Telegram weicht auf `zh` um. | `zh` |
 | `TITLE`                    | Text        | Kein       | Benutzerdefinierte Frontend-Seiten-Titel für Webseiten, unterstützt HTML                        | In内置e Lokalisierte Titel | `Custom Title`    |
 | `ANNOUNCEMENT`             | Text        | Kein       | Anzeige für eine benutzerdefinierte Frontend-Seite, unterstützt HTML                         | Leer; versteckt        | `Custom Announcement` |
 | `ALWAYS_SHOW_ANNOUNCEMENT` | Text/JSON   | Kein       | Sollten immer eine Ankündigung angezeigt werden, auch wenn sie unverändert bleibt?               | `false`              | `true`                |
@@ -198,6 +198,7 @@ Wenn `ADMIN_API_IP_WHITELIST` nicht gesetzt oder leer ist, werden die Quell-IPs 
 
 | Variablenname        | Typ      | Erforderlich | Beschreibung                                                                 | Standardwert / Wenn nicht gesetzt | Beispiel |
 | -------------------- | --------- | -------- | --------------------------------------------------------------------------- | -------------------- | ------- |
+| `TELEGRAM_WEBHOOK_SECRET` | Secret | Nein | Authentifiziert Telegram-Webhook-Zustellungen. Für ältere Installationen kann der Wert leer bleiben, indem das Secret nicht gesetzt wird. [Telegram](./feature/telegram.md#webhook-authentication) | — | — |
 | `TG_MAX_ADDRESS`     | Zahl    | Kein       | Maximaler Anzahl der Postfächer, die an den Telegram-Bot gebunden werden können           | `5`                  | `5`     |
 | `TG_BOT_INFO`        | Text      | Kein       | Vordefinierte Bot-Informationen können die Webhook-Latenzzeit reduzieren                              | Leer; abgefragt bei Ausführung | `{}` |
 | `TG_ALLOW_USER_LANG` | Text/JSON | Kein       | Erlaubt Benutzern den Wechsel der Sprache über den `/lang` Befehl                          | `false`              | `true`  |

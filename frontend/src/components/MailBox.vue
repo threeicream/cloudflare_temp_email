@@ -7,8 +7,10 @@ import { CloudDownloadRound, ArrowBackIosNewFilled, ArrowForwardIosFilled, Inbox
 import { useIsMobile } from '../utils/composables'
 import { processItem } from '../utils/email-parser'
 import { buildReplyModel, buildForwardModel } from '../utils/mail-actions'
+import { useMailboxSplit } from '../utils/mailbox-split'
 import MailContentRenderer from "./MailContentRenderer.vue";
 import MailSummary from "./MailSummary.vue";
+import InboxPagination from "./InboxPagination.vue";
 
 const message = useMessage()
 const themeVars = useThemeVars()
@@ -77,8 +79,10 @@ const rawData = ref([])
 const timer = ref(null)
 
 const count = ref(0)
+const hasMore = ref()
 const page = ref(1)
 const pageSize = ref(20)
+const canGoNextPage = computed(() => hasMore.value ?? (count.value > page.value * pageSize.value))
 
 const mailListPreviewLineClampValue = computed(() => {
   const value = Number(mailListPreviewLineClamp.value)
@@ -135,7 +139,7 @@ const canGoPrevMail = computed(() => {
 const canGoNextMail = computed(() => {
   if (!curMail.value) return false
   const currentIndex = data.value.findIndex(mail => mail.id === curMail.value.id)
-  return currentIndex < data.value.length - 1 || count.value > page.value * pageSize.value
+  return currentIndex < data.value.length - 1 || canGoNextPage.value
 })
 
 const prevMail = async () => {
@@ -159,7 +163,7 @@ const nextMail = async () => {
 
   if (currentIndex < data.value.length - 1) {
     openMail(data.value[currentIndex + 1])
-  } else if (count.value > page.value * pageSize.value) {
+  } else if (canGoNextPage.value) {
     page.value++
     const refreshed = await refresh()
     if (refreshed && data.value.length > 0) {
@@ -216,16 +220,24 @@ const refresh = async () => {
   const pagination = { page: page.value, pageSize: pageSize.value }
   requestedPage = pagination
   try {
-    const { results, count: totalCount } = await props.fetchMailData(
+    const { results, count: totalCount, hasMore: more } = await props.fetchMailData(
       pagination.pageSize, (pagination.page - 1) * pagination.pageSize
     );
+    if (requestedPage !== pagination) return false
+    if (typeof more === 'boolean' && !results.length && pagination.page > 1) {
+      await backFirstPageAndRefresh()
+      return false
+    }
     loading.value = true;
-    rawData.value = await Promise.all(results.map(async (item) => {
+    const rows = await Promise.all(results.map(async (item) => {
       item.checked = false;
       return await processItem(item);
     }));
+    if (requestedPage !== pagination) return false
+    rawData.value = rows
+    hasMore.value = typeof more === 'boolean' ? more : undefined
     loadedPage = pagination
-    if (totalCount > 0) {
+    if (typeof totalCount === 'number' && (pagination.page === 1 || totalCount > 0)) {
       count.value = totalCount;
     }
     curMail.value = null;
@@ -234,15 +246,18 @@ const refresh = async () => {
     }
     return true
   } catch (error) {
+    if (requestedPage !== pagination) return false
     message.error(error.message || "error");
     console.error(error);
-    if (requestedPage === pagination && page.value === pagination.page && pageSize.value === pagination.pageSize) {
+    if (page.value === pagination.page && pageSize.value === pagination.pageSize) {
       page.value = loadedPage.page
       pageSize.value = loadedPage.pageSize
     }
   } finally {
-    if (requestedPage === pagination) requestedPage = null
-    loading.value = false;
+    if (requestedPage === pagination) {
+      requestedPage = null
+      loading.value = false
+    }
   }
 };
 
@@ -290,9 +305,7 @@ const forwardMail = async () => {
   indexTab.value = 'sendmail';
 };
 
-const onSpiltSizeChange = (size) => {
-  mailboxSplitSize.value = size;
-}
+const { splitSize, splitMin, splitMax, onSplitUpdate } = useMailboxSplit(mailboxSplitSize);
 
 const saveToS3Proxy = async (filename, blob) => {
   await props.saveToS3(curMail.value.id, filename, blob);
@@ -347,6 +360,7 @@ const multiActionDeleteMail = async () => {
     count.value = Math.max(0, count.value - deletedIds.size)
     if (deletedIds.has(curMail.value?.id)) curMail.value = null
     message.error(error.message || "error");
+    if (hasMore.value && deletedIds.size > 0) await refresh()
   } finally {
     loading.value = false;
   }
@@ -384,6 +398,10 @@ onMounted(async () => {
 
 onBeforeUnmount(() => {
   clearInterval(timer.value)
+  if (requestedPage) {
+    requestedPage = null
+    loading.value = false
+  }
 })
 </script>
 
@@ -418,7 +436,8 @@ onBeforeUnmount(() => {
           <n-button @click="multiActionModeClick(true)" type="primary" tertiary>
             {{ t('multiAction') }}
           </n-button>
-          <n-pagination v-model:page="page" v-model:page-size="pageSize" :item-count="count" :page-sizes="[20, 50, 100]"
+          <InboxPagination v-if="hasMore !== undefined" v-model:page="page" v-model:page-size="pageSize" :has-more="hasMore" :disabled="loading" />
+          <n-pagination v-else v-model:page="page" v-model:page-size="pageSize" :item-count="count" :page-sizes="[20, 50, 100]"
             show-size-picker />
           <n-switch v-model:value="autoRefresh" :round="false">
             <template #checked>
@@ -436,8 +455,8 @@ onBeforeUnmount(() => {
             clearable />
         </n-space>
       </div>
-      <n-split class="left" direction="horizontal" :max="0.75" :min="0" :resize-trigger-size="8"
-        :default-size="mailboxSplitSize" :on-update:size="onSpiltSizeChange" v-if="!mailListView || curMail">
+      <n-split class="left" direction="horizontal" :max="splitMax" :min="splitMin" :resize-trigger-size="8"
+        :size="splitSize" :on-update:size="onSplitUpdate" v-if="!mailListView || curMail">
         <template #resize-trigger>
           <div class="split-handle">
             <div class="split-handle__grip" />
@@ -497,7 +516,7 @@ onBeforeUnmount(() => {
               :onDelete="deleteMail" :onReply="replyMail" :onForward="forwardMail" :onSaveToS3="saveToS3Proxy" />
           </n-card>
           <n-card :bordered="false" embedded class="mail-item" v-else>
-            <n-result status="info" :title="count === 0 ? t('emptyInbox') : t('pleaseSelectMail')">
+            <n-result status="info" :title="page === 1 && !rawData.length ? t('emptyInbox') : t('pleaseSelectMail')">
               <template #icon>
                 <n-icon :component="InboxRound" :size="100" />
               </template>
@@ -520,7 +539,8 @@ onBeforeUnmount(() => {
     </div>
     <div class="left" v-else>
       <n-space justify="space-between" align="center" :size="[8, 8]">
-        <n-pagination v-model:page="page" v-model:page-size="pageSize" :item-count="count" simple size="small" />
+        <InboxPagination v-if="hasMore !== undefined" v-model:page="page" v-model:page-size="pageSize" :has-more="hasMore" :disabled="loading" compact />
+        <n-pagination v-else v-model:page="page" v-model:page-size="pageSize" :item-count="count" simple size="small" />
         <n-switch v-model:value="autoRefresh" size="small" :round="false">
           <template #checked>
             {{ t('refreshAfter', { msg: autoRefreshInterval }) }}
@@ -585,7 +605,7 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .left {
-  text-align: left;
+  text-align: start;
 }
 
 .center {

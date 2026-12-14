@@ -28,6 +28,14 @@ cd worker
 pnpm wrangler secret put TELEGRAM_BOT_TOKEN
 ```
 
+### Webhook authentication {#webhook-authentication}
+
+Store a dedicated `TELEGRAM_WEBHOOK_SECRET` as a Worker Secret. Use 1–256 letters (A–Z or a–z), digits, underscores, or hyphens. A 32-byte random value encoded in hex is suitable. For a new bot, set the secret before clicking **Initialize**.
+
+Existing bots continue working when the secret is unset or empty. To enable verification, set the Worker Secret and click **Initialize** again. You can also register the existing URL with the same `secret_token` using Telegram’s `setWebhook` before setting the Worker Secret. Leave `drop_pending_updates` unset to keep pending updates. During the switch, deliveries without a matching secret may receive HTTP 401. Telegram retries unsuccessful deliveries and keeps undelivered updates for up to 24 hours.
+
+[Telegram Bot API](https://core.telegram.org/bots/api#setwebhook)
+
 ## Bot
 
 - Can set whitelist users
@@ -41,7 +49,7 @@ pnpm wrangler secret put TELEGRAM_BOT_TOKEN
 > [!NOTE]
 > This feature is available since v1.2.0
 
-Telegram Bot supports Chinese and English switching. Users can set their language preference via the `/lang` command.
+Use `/lang <code>` to choose a language. Supported codes: `zh`, `zh-Hant`, `en`, `es`, `pt-BR`, `ja`, `de`, `ar`, `fr`, `ru`, `it`.
 
 ### Enable Language Switching
 
@@ -85,7 +93,7 @@ Admins can enable **global mail push** in the admin panel under `Settings` -> `T
 > [!NOTE]
 > This feature is available since v1.5.0
 
-Set `ENABLE_TG_PUSH_ATTACHMENT = true` to enable sending email attachments via Telegram push.
+Set `ENABLE_TG_PUSH_ATTACHMENT = true` to send attachments as Telegram media groups. Groups must contain at least two files, so a single attachment or a final batch of one is not delivered.
 
 - Single file size limit is 50MB (Telegram Bot API limit), oversized attachments are skipped
 - Multiple attachments are sent in batches via `sendMediaGroup`, up to 6 per batch

@@ -7,10 +7,38 @@
   <a href="CHANGELOG.JA.md">日本語</a> |
   <a href="CHANGELOG.ES.md">Español</a> |
   <a href="CHANGELOG.PT-BR.md">Português (Brasil)</a> |
-  <a href="CHANGELOG.DE.md">Deutsch</a>
+  <a href="CHANGELOG.DE.md">Deutsch</a> |
+  <a href="CHANGELOG.AR.md">العربية</a> |
+  <a href="CHANGELOG.ZH-HANT.md">繁體中文</a> |
+  <a href="CHANGELOG.FR.md">Français</a> |
+  <a href="CHANGELOG.RU.md">Русский</a> |
+  <a href="CHANGELOG.IT.md">Italiano</a>
 </p>
 
-## v1.15.0(main)
+## v1.16.0(main)
+
+### Novedades
+
+- feat: |Webhook| Mejorar la plantilla de Bark para usar POST `/push` con `device_key` en el cuerpo JSON en lugar de la URL; el contenido del correo ya no se incluye por defecto y las configuraciones de Webhook guardadas no cambian.
+- feat: |i18n| Añadir chino tradicional, francés, ruso e italiano a la interfaz, Worker, Telegram y la documentación.
+- feat: |i18n| Localizar los errores de Worker y la selección de idioma de Telegram, y añadir la documentación en árabe
+- feat: |Frontend| Añadir un idioma de interfaz en árabe (`ar`) con diseño de derecha a izquierda, fuentes compatibles con el árabe y una traducción completa; el árabe también está disponible como idioma de destino para la traducción de correos.
+
+### Correcciones de errores
+
+- fix: |Buzón| Los buzones de la lista de permitidos pueden usar un modelo personalizado en lugar del modelo predeterminado del sitio.
+- fix: |Buzón| Basta con activar `ENABLE_CUSTOM_MAIL_PROCESSING` para usar el proxy con modelos personalizados, sin cambiar las rutas del Worker.
+- fix: |Webhook| Bloquear SSRF mediante URL de webhook configuradas por el usuario: al activar, probar y entregar solo se aceptan URL http/https públicas sin credenciales incrustadas, ya no se siguen redirecciones (sustituya las URL que redirigen por el destino final), un webhook antiguo desactivado aún puede apagarse y una entrega fallida ya no suprime las demás.
+- fix: |Frontend| Mantener visible el menú de idioma de la interfaz en árabe tanto en ordenadores como en móviles.
+- fix: |Configuración| Se usa el valor predeterminado para ajustes numéricos no válidos o no finitos (como una cadena vacía, `12abc` o `Infinity`), y se conserva el valor entero anterior de cadenas numéricas como `1e3`.
+- fix: |Telegram| Seguir enviando notificaciones de correo por Telegram a los demás destinatarios cuando falla el envío a un chat.
+
+### Mejoras
+
+- perf: |Buzón| La bandeja principal y el modo simple omiten el recuento por defecto. Activa «Mostrar el total de páginas» en Apariencia para usar el recuento en la paginación.
+- docs: |Docs| Añadir una instrucción copiable para desplegar con un agente de IA al README y a la guía de inicio rápido.
+
+## v1.15.0
 
 ### Novedades
 
@@ -22,6 +50,9 @@
 
 ### Correcciones de errores
 
+- fix: |Administración| Tras recargar, espera a verificar el rol de la cuenta antes de mostrar el diálogo de contraseña de administrador.
+- fix: |Correo enviado| Sanea el HTML antes de mostrar las vistas previas del correo enviado en equipos de escritorio y móviles.
+- fix: |Telegram| Añade autenticación opcional para el webhook de Telegram y conserva su URL actual. Conserva las respuestas a la API del bot incluidas en la respuesta del webhook.
 - fix: |CI| Limitar a solo lectura el acceso del flujo de trabajo de PR-Agent al contenido del repositorio.
 - fix: |Internacionalización del frontend| Escapar la arroba literal `@` como `{'@'}` en los mensajes de en, zh, de, es, ja y pt-BR, incluidos el marcador de posición `forward@example.com` y la ayuda sobre el formato del correo de OAuth2. Con ello se evita el error «Invalid linked format» de vue-i18n. La nueva prueba renderiza todos los mensajes de todos los idiomas.
 - fix: |Envío de correo| `/admin/send_mail_by_binding` acepta archivos adjuntos con `encoding: "base64"` y los decodifica en bytes antes de pasarlos a `SEND_MAIL`, de modo que los destinatarios ya no reciben el texto en base64 como archivo; los archivos adjuntos sin marcar quedan sin cambios.

@@ -28,6 +28,14 @@ cd worker
 pnpm wrangler secret put TELEGRAM_BOT_TOKEN
 ```
 
+### Autenticación del webhook {#webhook-authentication}
+
+Guarda un `TELEGRAM_WEBHOOK_SECRET` dedicado como secreto del Worker. Usa entre 1 y 256 letras ASCII, dígitos, guiones bajos o guiones. Puedes usar un valor aleatorio de 32 bytes en hexadecimal. Para un bot nuevo, configura el secreto antes de pulsar **Inicializar**.
+
+Los bots existentes siguen funcionando si el secreto se deja sin configurar o está vacío. Para activar la verificación, configura el secreto del Worker y vuelve a pulsar **Inicializar**. También puedes registrar la URL actual con el mismo `secret_token` mediante `setWebhook` de Telegram antes de configurar el secreto. Omite `drop_pending_updates` para conservar las actualizaciones pendientes. Durante el cambio, las entregas sin el secreto correcto pueden recibir HTTP 401. Telegram reintenta las entregas fallidas y conserva las actualizaciones sin entregar hasta 24 horas.
+
+[Telegram Bot API](https://core.telegram.org/bots/api#setwebhook)
+
 ## Bot {#bot}
 
 - Puede definir usuarios en la lista blanca
@@ -41,7 +49,7 @@ pnpm wrangler secret put TELEGRAM_BOT_TOKEN
 > [!NOTE]
 > Esta función está disponible desde v1.2.0
 
-El bot de Telegram admite cambio entre chino e inglés. Los usuarios pueden configurar su preferencia de idioma mediante el comando `/lang`.
+Usa `/lang <código>` para elegir tu idioma. `zh`, `zh-Hant`, `en`, `es`, `pt-BR`, `ja`, `de`, `ar`, `fr`, `ru`, `it`.
 
 ### Activar cambio de idioma {#enable-language-switching}
 
@@ -85,7 +93,7 @@ Los administradores pueden habilitar **Empuje de correo global** en el panel de 
 > [!NOTE]
 > Esta función está disponible desde v1.5.0
 
-Establece `ENABLE_TG_PUSH_ATTACHMENT = true` para habilitar el envío de archivos adjuntos por correo electrónico a través de Telegram push.
+Configura `ENABLE_TG_PUSH_ATTACHMENT = true` para enviar adjuntos en grupos multimedia de Telegram. Cada grupo necesita al menos dos archivos; un adjunto único o un último lote de un solo archivo no se envía.
 
 - El límite de tamaño de archivo único es de 50MB (límite de la API de Bot de Telegram), los archivos adjuntos demasiado grandes se omiten
 - Se envían múltiples archivos adjuntos en grupos a través de `sendMediaGroup`, hasta 6 por grupo.

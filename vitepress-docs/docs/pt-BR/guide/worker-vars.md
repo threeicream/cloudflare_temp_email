@@ -21,7 +21,7 @@ A menos que uma entrada ou suas notas descrevam um fallback diferente, um boolea
 | `ENABLE_USER_DELETE_EMAIL` | Texto/JSON   | Não       | Permitir que os usuários apaguem e-mails                                | `false`              | `true` |
 | `ENABLE_MAIL_READ_STATUS`  | Texto/JSON   | Não       | Permite o estado de e-mails lidos/não lidos. Atualize o esquema do banco de dados antes de habilitar. | `false` | `true` |
 | `ENABLE_MAIL_PROCESSING`   | Texto/JSON   | Não       | Ative resumos sob demanda e tradução através do [serviço de IA do site](./feature/ai-extract#mail-processing), de forma independente da extração automática | `false` | `true` |
-| `ENABLE_CUSTOM_MAIL_PROCESSING` | Texto/JSON | Não | Permite usar [Modelos configurados no navegador](./feature/ai-extract#custom-mail-models) nas caixas postais sem acesso ao modelo do site | `false` | `true` |
+| `ENABLE_CUSTOM_MAIL_PROCESSING` | Texto/JSON | Não | Permite usar [modelos configurados no navegador](./feature/ai-extract#custom-mail-models) em todas as caixas postais | `false` | `true` |
 | `ENABLE_MAIL_PROCESSING_READ_FROM_SERVER` | Texto/JSON | Não | Leia e analise o e-mail armazenado para resumos e traduções, em vez de aceitar o conteúdo fornecido pelo navegador | `false` | `true` |
 | `MAIL_PROCESSING_MAX_INPUT_LENGTH` | Texto/JSON | Não | Limite de caracteres de entrada do modelo para ambos os modos, até 120.000; os limites próprios do modelo ainda são aplicados | `24000` | `36000` |
 | `MAIL_PROCESSING_PROVIDER` | Texto        | Quando ativado | Provedor de modelo de site para resumos e traduções sob demanda | Nenhum | `workers-ai` |
@@ -161,7 +161,7 @@ Quando `ADMIN_API_IP_WHITELIST` não está definido ou está vazio, os IPs de or
 
 | Nome da Variável                         | Tipo      | Obrigatório | Descrição                                                                                          | Padrão / Quando não definido | Exemplo   |
 | ------------------------------------- | --------- | -------- | ---------------------------------------------------------------------------------------------------- | -------------------- | --------- |
-| `USER_DEFAULT_ROLE`                   | Texto      | Não       | Papel padrão para novos usuários, válido apenas quando a verificação de e-mail está ativada                        | Vazio; nenhum papel atribuído | `vip`  |
+| `USER_DEFAULT_ROLE` | Texto | Não | Papel padrão no cadastro com verificação por e-mail ou no primeiro login por OAuth2. Não use `ADMIN_USER_ROLE`. | Vazio; nenhum papel atribuído | `vip` |
 | `ADMIN_USER_ROLE`                     | Texto      | Não       | Usuários cujo papel é igual a `ADMIN_USER_ROLE` podem acessar o Console de Administração                               | Vazio; nenhum papel concede acesso de Administrador | `admin` |
 | `USER_ROLES`                          | JSON      | Não       | Lista personalizada de papéis de usuário; `role` é um nome personalizado, enquanto `vip` e `admin` são apenas exemplos.             | `[]`                 | Veja abaixo |
 | `DISABLE_ANONYMOUS_USER_CREATE_EMAIL` | Texto/JSON | Não       | Desativar a criação de caixas postais de usuários anônimos; quando ativado, os usuários só podem criar endereços após o login   | `false`              | `true`    |
@@ -181,7 +181,7 @@ Quando `ADMIN_API_IP_WHITELIST` não está definido ou está vazio, os IPs de or
 
 | Nome da Variável              | Tipo        | Obrigatório | Descrição                                                              | Padrão / Quando não definido | Exemplo               |
 | -------------------------- | ----------- | -------- | ------------------------------------------------------------------------ | -------------------- | --------------------- |
-| `DEFAULT_LANG`             | Texto        | Não       | Idioma padrão da mensagem de erro do Worker, suporta `zh`/`en`                | As APIs gerais recorrem a `en`; o Telegram recorre a `zh` | `zh` |
+| `DEFAULT_LANG`             | Texto        | Não       | Idioma padrão da mensagem de erro do Worker, suporta `zh`, `zh-Hant`, `en`, `es`, `pt-BR`, `ja`, `de`, `ar`, `fr`, `ru`, `it`                | As APIs gerais recorrem a `en`; o Telegram recorre a `zh` | `zh` |
 | `TITLE`                    | Texto        | Não       | Título da página do site frontend personalizado, suporta HTML                        | Título localizado integrado | `Custom Title`    |
 | `ANNOUNCEMENT`             | Texto        | Não       | Anúncio de página frontend personalizada, suporta HTML                         | Vazio; oculto        | `Custom Announcement` |
 | `ALWAYS_SHOW_ANNOUNCEMENT` | Texto/JSON   | Não       | Será exibido sempre um anúncio, mesmo quando não houver alterações               | `false`              | `true`                |
@@ -198,6 +198,7 @@ Quando `ADMIN_API_IP_WHITELIST` não está definido ou está vazio, os IPs de or
 
 | Nome da Variável        | Tipo      | Obrigatório | Descrição                                                                 | Padrão / Quando não definido | Exemplo |
 | -------------------- | --------- | -------- | --------------------------------------------------------------------------- | -------------------- | ------- |
+| `TELEGRAM_WEBHOOK_SECRET` | Segredo | Não | Autentica as entregas do webhook do Telegram. Pode ficar sem configuração em instalações antigas. [Telegram](./feature/telegram.md#webhook-authentication) | — | — |
 | `TG_MAX_ADDRESS`     | Número    | Não       | Número máximo de caixas postais que podem ser vinculadas ao Bot do Telegram           | `5`                  | `5`     |
 | `TG_BOT_INFO`        | Texto      | Não       | As informações predefinidas do bot podem reduzir a latência do webhook                              | Vazio; consultado durante o tempo de execução | `{}` |
 | `TG_ALLOW_USER_LANG` | Texto/JSON | Não       | Permitir que os usuários mudem de idioma por meio do comando `/lang`                          | `false`              | `true`  |
