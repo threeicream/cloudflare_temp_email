@@ -19,6 +19,9 @@
 
 ### Features
 
+- feat: |i18n| Add Vietnamese (`vi`) to the interface, Worker messages, Telegram, and AI email summaries and translations.
+- feat: |Frontend| Add the miuix_frontend frontend.
+- feat: |Admin| Set the random letter count and a custom prefix when creating one or multiple mailboxes.
 - feat: |Webhook| Improve the Bark preset to POST to `/push` with `device_key` in the JSON body instead of the URL; mail content is no longer included by default, and saved Webhook configurations are unchanged.
 - feat: |i18n| Add Traditional Chinese, French, Russian, and Italian across the interface, Worker, Telegram, and documentation.
 - feat: |i18n| Add localized Worker errors, Telegram language selection, and Arabic documentation
@@ -26,6 +29,9 @@
 
 ### Bug Fixes
 
+- fix: |IMAP Proxy| Send the full certificate chain from `imap_tls_cert` on STARTTLS instead of only the leaf certificate, so clients no longer fail with "unable to get local issuer certificate" when it is a fullchain PEM.
+- fix: |Authentication| Apply the configured IP rate limit to mailbox and user password logins and use timing-safe password comparisons. Use timing-safe comparisons for admin and site passwords as well.
+- fix: |Frontend| Trim leading and trailing whitespace from mailbox credentials before login.
 - fix: |Mailbox| Let allowlisted mailboxes override the default site model with a custom model.
 - fix: |Mailbox| Allow custom model proxying with `ENABLE_CUSTOM_MAIL_PROCESSING` alone, without changing the Worker’s routing settings.
 - fix: |Webhook| Block SSRF via user-configured webhook URLs: only public http/https URLs without embedded credentials are accepted on enable, test and delivery, redirects are no longer followed (replace redirecting URLs with the final endpoint), a disabled legacy webhook can still be turned off, and one failed delivery no longer suppresses the others.
@@ -36,6 +42,7 @@
 ### Improvements
 
 - perf: |Mailbox| The main inbox and Simple Mode skip the email count by default. Enable **Show total pages** in Appearance to use the count for pagination.
+- docs: |Docs| Add an overview and deployment guide for the Miuix three-pane frontend.
 - docs: |Docs| Add a copyable AI agent deployment prompt to the README and Quick Start.
 
 ## v1.15.0

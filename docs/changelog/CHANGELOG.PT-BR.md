@@ -19,6 +19,9 @@
 
 ### Novos recursos
 
+- feat: |i18n| Adicionar suporte ao vietnamita (`vi`) na interface, nas mensagens do Worker, no Telegram e nos resumos e traduções de e-mails com IA.
+- feat: |Frontend| Adicionar o frontend miuix_frontend.
+- feat: |Administração| Defina a quantidade de letras aleatórias e um prefixo personalizado ao criar uma ou várias caixas de correio.
 - feat: |Webhook| Melhorar o modelo do Bark para usar POST `/push` com `device_key` no corpo JSON em vez da URL; o conteúdo do e-mail não é mais incluído por padrão e as configurações de Webhook salvas permanecem inalteradas.
 - feat: |i18n| Adicionar chinês tradicional, francês, russo e italiano à interface, ao Worker, ao Telegram e à documentação.
 - feat: |i18n| Traduzir erros do Worker e a seleção de idioma do Telegram e adicionar a documentação em árabe
@@ -26,6 +29,9 @@
 
 ### Correções de erros
 
+- fix: |Proxy IMAP| Enviar no STARTTLS a cadeia de certificados completa de `imap_tls_cert` e não apenas o certificado final, para que os clientes não falhem mais com "unable to get local issuer certificate" ao usar um PEM fullchain.
+- fix: |Autenticação| Aplicar o limite de requisições por IP configurado ao login com senha de caixas de e-mail e contas de usuário e comparar as senhas em tempo constante. A comparação em tempo constante também se aplica às senhas de administração e de acesso ao site.
+- fix: |Frontend| Remover espaços e quebras de linha no início e no fim da credencial antes de entrar na caixa de correio.
 - fix: |Caixa postal| Caixas postais na lista de permissões podem usar um modelo personalizado no lugar do modelo padrão do site.
 - fix: |Caixa postal| Basta ativar `ENABLE_CUSTOM_MAIL_PROCESSING` para usar o proxy com modelos personalizados, sem alterar o roteamento do Worker.
 - fix: |Webhook| Bloquear SSRF por URLs de webhook configuradas pelo usuário: ao ativar, testar e entregar, apenas URLs http/https públicas sem credenciais incorporadas são aceitas, redirecionamentos não são mais seguidos (substitua URLs que redirecionam pelo destino final), um webhook antigo desativado ainda pode ser desligado e uma entrega com falha não suprime mais as outras.
@@ -36,6 +42,7 @@
 ### Melhorias
 
 - perf: |Caixa de entrada| A caixa de entrada principal e o modo simples não contam os e-mails por padrão. Ative “Mostrar o total de páginas” em Aparência para usar o total na paginação.
+- docs: |Docs| Adicionar uma introdução e um guia de implantação da interface de três painéis do Miuix.
 - docs: |Docs| Adicionar ao README e ao guia de início rápido uma instrução copiável para implantar com um agente de IA.
 
 ## v1.15.0

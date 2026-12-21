@@ -19,6 +19,9 @@
 
 ### Funzionalità
 
+- feat: |i18n| Aggiungere il vietnamita (`vi`) all’interfaccia, ai messaggi del Worker, a Telegram e ai riepiloghi e alle traduzioni delle email con IA.
+- feat: |Frontend| Aggiungere il frontend miuix_frontend.
+- feat: |Amministrazione| Imposta la lunghezza del nome casuale e un prefisso personalizzato nella creazione singola o in blocco delle caselle.
 - feat: |Webhook| Migliorare il modello Bark per usare POST `/push` con `device_key` nel corpo JSON invece che nell'URL; il contenuto della mail non è più incluso per impostazione predefinita e le configurazioni Webhook salvate restano invariate.
 - feat: |i18n| Aggiungere cinese tradizionale, francese, russo e italiano all’interfaccia, al Worker, a Telegram e alla documentazione.
 - feat: |i18n| Aggiungi errori Worker localizzati, selezione della lingua Telegram e documentazione araba
@@ -26,6 +29,9 @@
 
 ### Correzioni di bug
 
+- fix: |IMAP Proxy| Inviare durante STARTTLS l'intera catena di certificati di `imap_tls_cert` e non solo il certificato foglia, così i client non falliscono più con "unable to get local issuer certificate" quando si usa un PEM fullchain.
+- fix: |Autenticazione| Applicare il limite di richieste per IP configurato agli accessi con password alle caselle di posta e agli account utente e confrontare le password in tempo costante. Il confronto a tempo costante si applica anche alle password di amministrazione e di accesso al sito.
+- fix: |Frontend| Rimuovere gli spazi e gli a capo iniziali e finali dal token prima di accedere alla casella di posta.
 - fix: |Mailbox| Le caselle autorizzate possono usare un modello personalizzato al posto del modello predefinito del sito.
 - fix: |Mailbox| Per usare il proxy con modelli personalizzati basta attivare `ENABLE_CUSTOM_MAIL_PROCESSING`, senza modificare le regole di instradamento del Worker.
 - fix: |Webhook| Bloccare SSRF tramite URL webhook configurati dall'utente: all'attivazione, al test e alla consegna sono accettati solo URL http/https pubblici senza credenziali incorporate, i reindirizzamenti non vengono più seguiti (sostituire gli URL che reindirizzano con la destinazione finale), un vecchio webhook disattivato può ancora essere spento e una consegna fallita non sopprime più le altre.
@@ -36,6 +42,7 @@
 ### Miglioramenti
 
 - perf: |Casella di posta| La casella principale e la modalità semplice non contano i messaggi per impostazione predefinita. Per usare il conteggio nella paginazione, attiva «Mostra il numero totale di pagine» in Aspetto.
+- docs: |Docs| Aggiungere una panoramica e una guida alla distribuzione dell’interfaccia Miuix a tre riquadri.
 - docs: |Docs| Aggiungere al README e alla guida rapida una richiesta da copiare per la distribuzione con un agente IA.
 
 ## v1.15.0

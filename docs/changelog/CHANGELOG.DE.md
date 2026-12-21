@@ -19,6 +19,9 @@
 
 ### Neue Funktionen
 
+- feat: |i18n| Vietnamesisch (`vi`) für die Benutzeroberfläche, Worker-Meldungen, Telegram sowie KI-gestützte E-Mail-Zusammenfassungen und -Übersetzungen hinzufügen.
+- feat: |Frontend| Frontend miuix_frontend hinzufügen.
+- feat: |Verwaltung| Lege beim Erstellen einzelner oder mehrerer Postfächer die Anzahl zufälliger Buchstaben und ein benutzerdefiniertes Präfix fest.
 - feat: |Webhook| Die Bark-Vorlage auf POST `/push` verbessern, mit `device_key` im JSON-Text statt in der URL; der Mailinhalt wird standardmäßig nicht mehr mitgesendet, und gespeicherte Webhook-Konfigurationen bleiben unverändert.
 - feat: |i18n| Traditionelles Chinesisch, Französisch, Russisch und Italienisch für Oberfläche, Worker, Telegram und Dokumentation hinzufügen.
 - feat: |i18n| Worker-Fehlermeldungen und Telegram-Sprachauswahl übersetzen und die arabische Dokumentation ergänzen
@@ -26,6 +29,9 @@
 
 ### Fehlerbehebungen
 
+- fix: |IMAP Proxy| Bei STARTTLS die vollständige Zertifikatskette aus `imap_tls_cert` statt nur des Leaf-Zertifikats senden, damit Clients bei einer Fullchain-PEM-Datei nicht mehr mit „unable to get local issuer certificate“ scheitern.
+- fix: |Authentifizierung| Die konfigurierte Ratenbegrenzung pro IP gilt jetzt auch für die Passwortanmeldung bei Postfächern und Benutzerkonten. Passwörter werden zeitkonstant verglichen. Dies gilt auch für Admin- und Website-Passwörter.
+- fix: |Frontend| Beim Anmelden am Postfach werden Leerzeichen und Zeilenumbrüche am Anfang und Ende des Zugangstokens automatisch entfernt.
 - fix: |Postfach| Postfächer auf der Freigabeliste können statt des Standardmodells der Instanz ein eigenes Modell verwenden.
 - fix: |Postfach| Für den Proxy für eigene Modelle reicht `ENABLE_CUSTOM_MAIL_PROCESSING` aus. Das Routing des Workers bleibt unverändert.
 - fix: |Webhook| SSRF über benutzerkonfigurierte Webhook-URLs blockieren: Beim Aktivieren, Testen und Zustellen werden nur öffentliche http/https-URLs ohne eingebettete Zugangsdaten akzeptiert, Weiterleitungen werden nicht mehr gefolgt (ersetzen Sie weiterleitende URLs durch das endgültige Ziel), ein deaktivierter alter Webhook kann weiterhin ausgeschaltet werden, und eine fehlgeschlagene Zustellung unterdrückt die anderen nicht mehr.
@@ -36,6 +42,7 @@
 ### Verbesserungen
 
 - perf: |Postfach| Der Hauptposteingang und der einfache Modus zählen E-Mails standardmäßig nicht. Unter „Darstellung“ lässt sich „Gesamtzahl der Seiten anzeigen“ einschalten.
+- docs: |Docs| Übersicht und Bereitstellungsanleitung für das dreispaltige Miuix-Frontend ergänzen.
 - docs: |Docs| Einen kopierbaren Prompt für die Bereitstellung mit einem KI-Agenten in README und Schnellstart ergänzen.
 
 ## v1.15.0

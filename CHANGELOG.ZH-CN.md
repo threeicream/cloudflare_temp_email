@@ -19,6 +19,9 @@
 
 ### 新功能
 
+- feat: |i18n| 前端界面、Worker 提示、Telegram 以及 AI 邮件摘要和翻译支持越南语（`vi`）。
+- feat: |前端| 加入 miuix_frontend 前端。
+- feat: |管理后台| 单个和批量创建邮箱时均可设置随机字母位数和自定义前缀。
 - feat: |Webhook| 改进 Bark 模板：改用 POST `/push`，`device_key` 放在 JSON 请求体而非 URL 中；默认不再包含邮件正文，已保存的 Webhook 配置不受影响。
 - feat: |i18n| 为前端、Worker、Telegram 和文档加入繁体中文、法语、俄语和意大利语。
 - feat: |i18n| 补齐 Worker 错误提示、Telegram 语言选择和阿拉伯语文档
@@ -26,6 +29,9 @@
 
 ### 问题修复
 
+- fix: |IMAP 代理| STARTTLS 时发送 `imap_tls_cert` 中的完整证书链，而不是只发送叶子证书，修复使用 fullchain 证书时客户端无法验证证书（unable to get local issuer certificate）的问题。
+- fix: |认证| 邮箱和用户账号的密码登录接入已配置的 IP 限流，并使用时序安全的密码比较。管理员和全站访问密码也采用时序安全比较。
+- fix: |前端| 登录邮箱时自动去除凭证首尾的空格和换行符。
 - fix: |邮箱| 白名单内的邮箱默认使用站点模型，也可配置自己的模型。
 - fix: |邮箱| 仅需开启 `ENABLE_CUSTOM_MAIL_PROCESSING` 即可使用自定义模型代理，无需修改 Worker 路由配置。
 - fix: |Webhook| 阻止通过用户配置的 Webhook URL 进行 SSRF：启用、测试和发送时只接受不含内嵌凭据的公网 http/https URL，不再跟随重定向（依赖跳转的 URL 请改成最终地址），已关闭的旧 Webhook 仍可保存关闭，单个发送失败不再阻止其他 Webhook。
@@ -36,6 +42,7 @@
 ### 改进
 
 - perf: |邮箱| 主邮箱和极简模式默认不统计邮件总数，可在「外观」开启「显示总页数」。
+- docs: |Docs| 新增 Miuix 三栏前端介绍与部署指南。
 - docs: |Docs| 在 README 和快速开始中加入可复制的 AI Agent 部署提示词。
 
 ## v1.15.0
